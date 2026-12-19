@@ -1,0 +1,8 @@
+{
+    "uuid": "nbfc-linux@localhost",
+    "name": "NBFC Linux",
+    "description": "Show and control NBFC-Linux fan speeds from the panel.",
+    "version": "1.0.0",
+    "cinnamon-version": ["5.6", "6.8"],
+    "max-instances": -1
+}

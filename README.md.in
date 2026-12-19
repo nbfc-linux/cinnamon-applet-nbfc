@@ -1,0 +1,45 @@
+# cinnamon-applet-nbfc
+
+Cinnamon applet that makes NBFC-Linux (Notebook Fan Control) operable from
+the panel: show fan speeds, set them manually, toggle auto mode. Modeled on
+the behavior of `nbfc-xfce4-tray`.
+
+## Requirements
+
+- Cinnamon 5.6–6.8 (Linux Mint 21/22/23, Debian, Fedora)
+- `nbfc-linux` installed and the daemon (`nbfc.service`) running
+
+The applet drives the daemon's client CLI:
+
+- `nbfc status --json` for the status display
+- `nbfc set --speed N --fan I` for manual speeds
+- `nbfc set --auto --fan I` for auto mode
+
+## Installing
+
+    sudo make install
+
+installs system-wide into `/usr/share/cinnamon/applets/`; override with
+`datadir=` or `DESTDIR=` (e.g. `make install DESTDIR=$HOME/.local` for a
+per-user install); removal via `sudo make uninstall`. Activation stays per
+user: add the applet via right-click on the panel → "Add applets to the
+panel", then enable "NBFC Linux".
+
+## Prebuilt packages
+
+- Debian:
+  - [Download Latest Version %TAG%](%DEBIAN_URL%)
+  - Install package: `sudo apt install ./%DEBIAN_PACKAGE%`
+- Fedora:
+  - [Download Latest Version %TAG%](%FEDORA_URL%)
+  - Install package: `sudo dnf install ./%FEDORA_PACKAGE%`
+- openSUSE:
+  - [Download Latest Version %TAG%](%OPENSUSE_URL%)
+  - Install package: `sudo zypper install ./%OPENSUSE_PACKAGE%`
+- Arch Linux:
+  - [Download Latest Version %TAG%](%ARCHLINUX_URL%)
+  - Install package: `sudo pacman -U ./%ARCHLINUX_PACKAGE%`
+
+## License
+
+GPL-3.0-or-later, see LICENSE.
