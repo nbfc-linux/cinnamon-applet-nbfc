@@ -1,19 +1,19 @@
 #!/bin/bash
 
-DEST_DIR=/tmp/cinnamon-applet-nbfc.build
-
 set -e
 
-SOURCE="$(cd "$(dirname "$0")/.." && pwd)"
-
-command -v apt-get >/dev/null || {
-  echo "Not on a Debian family distro";
-  exit 1
-}
+osr=/etc/os-release; [ -r "$osr" ] || osr=/usr/lib/os-release
+[ -r "$osr" ] || { echo "Unsupported OS"; exit 1; }
+. "$osr"
+case " ${ID:-} ${ID_LIKE:-} " in
+  *debian*|*ubuntu*) ;;
+  *) echo "Not on debian"; exit 1 ;;
+esac
 
 apt update
 
 apt install -y \
+  git \
   make \
   ruby \
   binutils
@@ -24,15 +24,17 @@ type fpm || {
   gem install --user-install fpm
 }
 
-VERSION=$("$SOURCE/get_version.sh")
+rm -rf cinnamon-applet-nbfc
 
-cd "$SOURCE"
+git clone https://github.com/nbfc-linux/cinnamon-applet-nbfc
 
-rm -rf "$DEST_DIR"
+cd cinnamon-applet-nbfc
 
-make -C "$SOURCE" install DESTDIR="$DEST_DIR"
+VERSION=$(./get_version.sh)
 
-rm -f "$SOURCE"/cinnamon-applet-nbfc_*.deb
+rm -rf /tmp/cinnamon-applet-nbfc.build
+
+make install DESTDIR=/tmp/cinnamon-applet-nbfc.build
 
 fpm -s dir -t deb \
   -n cinnamon-applet-nbfc \
@@ -43,7 +45,17 @@ fpm -s dir -t deb \
   --description "Cinnamon applet for NBFC-Linux" \
   --depends "cinnamon" \
   --prefix / \
-  -C "$DEST_DIR" \
+  -C /tmp/cinnamon-applet-nbfc.build \
   usr
 
-apt install -y ./cinnamon-applet-nbfc_*.deb
+OUT_DIR="/root/$(basename "$0" .sh)/packages"
+
+mkdir -p "$OUT_DIR"
+
+PKG=$(ls cinnamon-applet-nbfc_*_all.deb)
+
+cp "$PKG" "$OUT_DIR"
+
+apt install -y "$OUT_DIR/$(basename "$PKG")"
+
+test -f /usr/share/cinnamon/applets/nbfc-linux@localhost/applet.js
