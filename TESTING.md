@@ -1,19 +1,27 @@
 # Testing
 
 ## Distributions
-Test the package on every distribution nbfc-linux releases for:
 
-- Debian Bookworm, Debian Trixie
-- Ubuntu Jammy, Noble, Resolute
-- Linux Mint 21, 22
-- Fedora 43, 44, 45
-- openSUSE
-- Arch Linux (rolling)
+Test on every distribution nbfc-linux ships packages for:
+
+- Arch Linux
+- Debian Bookworm
+- Debian Trixie
+- Ubuntu Jammy
+- Ubuntu Noble
+- Ubuntu Resolute
+- Linux Mint 21
+- Linux Mint 22
+- Fedora 43
+- Fedora 44
+- Fedora 45
+- openSUSE Tumbleweed
 
 On each: install the package, enable the applet, and verify it loads and the
 menu works on the supported Cinnamon versions (5.6-6.8).
 
 ## Functional tests
+
 - Daemon contract: `nbfc status --json` renders one row per fan (name, speed,
   auto); dragging a slider or toggling auto issues exactly one
   `nbfc set` command per user action; a stopped daemon surfaces an error in
@@ -22,5 +30,8 @@ menu works on the supported Cinnamon versions (5.6-6.8).
   the daemon; a fan hotplug rebuilds the menu rows.
 
 ## Fake daemon
-A fake nbfc server is available for testing at
-http://github.com/nbfc-linux/nbfc-lib
+
+The fake daemon `fake_nbfc_server.py` lives in the
+[nbfc-lib](https://github.com/nbfc-linux/nbfc-lib) repository:
+
+    python3 fake_nbfc_server.py --fan=cpu --fan=gpu
