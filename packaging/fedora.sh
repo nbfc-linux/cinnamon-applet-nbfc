@@ -2,6 +2,8 @@
 
 set -e
 
+cd "$(dirname "$0")"
+
 REPO=https://github.com/nbfc-linux/cinnamon-applet-nbfc
 SRC_DIR=/tmp/cinnamon-applet-nbfc
 OUT_DIR="/root/$(basename "$0" .sh)/packages"
@@ -56,13 +58,38 @@ Cinnamon applet for NBFC-Linux
 
 %install
 make install DESTDIR=%{buildroot}
+# fix: rpmlint W: no-documentation -- give the rpm a standard docdir
+# payload mirroring the deb (copyright + changelog.gz) instead of
+# duplicating LICENSE/README, which triggered rpmlint W: files-duplicate
+# against the applet-dir copies.
+install -d -m 755 %{buildroot}%{_docdir}/%{name}
+cat > %{buildroot}%{_docdir}/%{name}/copyright <<'CEOF'
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: cinnamon-applet-nbfc
+Source: https://github.com/nbfc-linux/cinnamon-applet-nbfc
+
+Files: *
+Copyright: 2026 Benjamin Abendroth
+License: GPL-3+
+CEOF
+cat > %{buildroot}%{_docdir}/%{name}/changelog <<CEOF
+cinnamon-applet-nbfc (@VERSION@) stable; urgency=medium
+
+  * Package built on @BUILD_DATE@.
+
+ -- Benjamin Abendroth <braph93@gmx.de>  @RFC2822_DATE@
+CEOF
+gzip -9 -n %{buildroot}%{_docdir}/%{name}/changelog
 
 %files
 %{_datadir}/cinnamon/applets/nbfc-linux@localhost/*
+%{_docdir}/%{name}/*
 EOF
 
 sed -i \
   -e "s|@VERSION@|$VERSION|g" \
+  -e "s|@BUILD_DATE@|$(date +%F)|g" \
+  -e "s|@RFC2822_DATE@|$(date -R)|g" \
   "$BUILD_DIR/SPECS/cinnamon-applet-nbfc.spec"
 
 cat >> "$BUILD_DIR/SPECS/cinnamon-applet-nbfc.spec" <<EOF
@@ -81,6 +108,6 @@ PKG="$OUT_DIR/cinnamon-applet-nbfc-$VERSION-1.noarch.rpm"
 
 cp "$BUILD_DIR"/RPMS/noarch/cinnamon-applet-nbfc-$VERSION-1.noarch.rpm "$PKG"
 
-dnf install -y "$OUT_DIR"/cinnamon-applet-nbfc-*.rpm
+dnf install -y --setopt=tsflags= "$OUT_DIR"/cinnamon-applet-nbfc-*.rpm
 
 test -f /usr/share/cinnamon/applets/nbfc-linux@localhost/applet.js

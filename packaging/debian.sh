@@ -1,6 +1,8 @@
 #!/bin/bash
 
 set -e
+
+cd "$(dirname "$0")"
 export DEBIAN_FRONTEND=noninteractive
 
 REPO=https://github.com/nbfc-linux/cinnamon-applet-nbfc
@@ -46,6 +48,8 @@ rm -rf "$DEST_DIR"
 
 mkdir -p "$DEST_DIR/DEBIAN" "$DEST_DIR/usr/share/doc/$PROJECT"
 
+# fix: lintian E: extended-description-is-empty -- add a proper extended
+# description paragraph below (indented continuation lines, " ." break).
 cat > "$DEST_DIR/DEBIAN/control" <<'EOF'
 Package: cinnamon-applet-nbfc
 Version: @VERSION@
@@ -57,6 +61,9 @@ Section: x11
 Priority: optional
 Homepage: https://github.com/nbfc-linux/cinnamon-applet-nbfc
 Description: Cinnamon applet for NBFC-Linux
+ This package provides a Cinnamon panel applet that displays the current
+ fan/thermal policy of a notebook computer and lets the user change it,
+ using nbfc-linux as the backend that actually controls the fans.
 EOF
 
 cp -a "$BUILD_DIR/usr" "$DEST_DIR/"
