@@ -2,6 +2,10 @@
 
 set -e
 
+REPO=https://github.com/nbfc-linux/cinnamon-applet-nbfc
+SRC_DIR=/tmp/cinnamon-applet-nbfc
+OUT_DIR="/root/$(basename "$0" .sh)/packages"
+
 osr=/etc/os-release; [ -r "$osr" ] || osr=/usr/lib/os-release
 [ -r "$osr" ] || { echo "Unsupported OS"; exit 1; }
 . "$osr"
@@ -10,71 +14,78 @@ case " ${ID:-} ${ID_LIKE:-} " in
   *) echo "Not on opensuse"; exit 1 ;;
 esac
 
-zypper -n --gpg-auto-import-keys install --no-recommends \
-  git \
-  make \
-  ruby \
-  rpm-build
-
-export PATH="$(ruby -r rubygems -e 'print Gem.user_dir')/bin:$PATH"
-
-type fpm || {
-  gem install --user-install fpm
-
-  # Ruby 4.0 on openSUSE ships user executables suffixed with the ruby
-  # flavor (fpm.ruby4.0); add a plain-named alias for PATH lookup.
-  GEM_BIN="$(ruby -r rubygems -e 'print Gem.user_dir')/bin"
-  SUFFIXED=$(ls "$GEM_BIN"/fpm.* 2>/dev/null | head -n1)
-  if [ -n "$SUFFIXED" ]; then
-    ln -sf "$SUFFIXED" "$GEM_BIN/fpm"
-  fi
-}
+zypper -n --gpg-auto-import-keys install --no-recommends git make rpm-build
 
 # With an argument, build that source tree instead of cloning from GitHub.
 if [ $# -ge 1 ]; then
   [ -d "$1" ] || { echo "Not a directory: $1"; exit 1; }
-  SRC="$1"
+  SRC_DIR="$1"
 else
-  SRC=/tmp/cinnamon-applet-nbfc-src
-
-  rm -rf "$SRC"
-
-  git clone https://github.com/nbfc-linux/cinnamon-applet-nbfc "$SRC"
+  rm -rf "$SRC_DIR"
+  git clone "$REPO" "$SRC_DIR"
 fi
 
-cd "$SRC"
+VERSION="$("$SRC_DIR/get_version.sh")"
 
-VERSION=$(./get_version.sh)
+BUILD_DIR=/tmp/cinnamon-applet-nbfc.rpm
 
-rm -rf /tmp/cinnamon-applet-nbfc.build
+rm -rf "$BUILD_DIR"
 
-make install DESTDIR=/tmp/cinnamon-applet-nbfc.build
+mkdir -p "$BUILD_DIR"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
 
-fpm -s dir -t rpm \
-  -n cinnamon-applet-nbfc \
-  -v "$VERSION" \
-  -a noarch \
-  --license "GPL-3.0-or-later" \
-  --maintainer "Benjamin Abendroth (braph93@gmx.de)" \
-  --description "Cinnamon applet for NBFC-Linux" \
-  --depends "cinnamon" \
-  --prefix / \
-  -C /tmp/cinnamon-applet-nbfc.build \
-  usr
+tar -czf "$BUILD_DIR/SOURCES/cinnamon-applet-nbfc-$VERSION.tar.gz" \
+  -C "$SRC_DIR" --transform "s,^\./,cinnamon-applet-nbfc-$VERSION/," --exclude .git --exclude __pycache__ .
 
-OUT_DIR="/root/$(basename "$0" .sh)/packages"
+cat > "$BUILD_DIR/SPECS/cinnamon-applet-nbfc.spec" <<'EOF'
+Name: cinnamon-applet-nbfc
+Version: @VERSION@
+Release: 1
+Summary: Cinnamon applet for NBFC-Linux
+License: GPL-3.0-or-later
+URL: https://github.com/nbfc-linux/cinnamon-applet-nbfc
+Packager: Benjamin Abendroth <braph93@gmx.de>
+BuildArch: noarch
+Requires: cinnamon
+Source0: cinnamon-applet-nbfc-@VERSION@.tar.gz
+
+%description
+Cinnamon applet for NBFC-Linux
+
+%prep
+%setup -q
+
+%install
+make install DESTDIR=%{buildroot}
+
+%files
+%{_datadir}/cinnamon/applets/nbfc-linux@localhost/*
+EOF
+
+sed -i \
+  -e "s|@VERSION@|$VERSION|g" \
+  "$BUILD_DIR/SPECS/cinnamon-applet-nbfc.spec"
+
+cat >> "$BUILD_DIR/SPECS/cinnamon-applet-nbfc.spec" <<EOF
+%changelog
+* $(LC_ALL=C date '+%a %b %d %Y') Benjamin Abendroth <braph93@gmx.de> - $VERSION-1
+- Update to $VERSION
+EOF
+
+rpmbuild --define "_topdir $BUILD_DIR" -bb "$BUILD_DIR/SPECS/cinnamon-applet-nbfc.spec"
+
+rm -rf "$OUT_DIR"
 
 mkdir -p "$OUT_DIR"
 
-PKG=$(ls cinnamon-applet-nbfc-*.rpm)
+PKG="$OUT_DIR/cinnamon-applet-nbfc-$VERSION-1.noarch.rpm"
 
-cp "$PKG" "$OUT_DIR"
+cp "$BUILD_DIR"/RPMS/noarch/cinnamon-applet-nbfc-$VERSION-1.noarch.rpm "$PKG"
 
 # openSUSE Tumbleweed's cinnamon package currently requires
 # typelib(ICal) = 3.0 while Tumbleweed ships libical 4.0 only (a distro
 # packaging bug). Fall back to --nodeps so the applet files can still be
 # verified until cinnamon is fixed upstream.
-zypper -n install --allow-unsigned-rpm "$OUT_DIR/$(basename "$PKG")" || \
-  rpm -Uvh --nodeps "$OUT_DIR/$(basename "$PKG")"
+zypper -n install --allow-unsigned-rpm "$PKG" || \
+  rpm -Uvh --nodeps "$PKG"
 
 test -f /usr/share/cinnamon/applets/nbfc-linux@localhost/applet.js
