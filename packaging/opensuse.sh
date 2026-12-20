@@ -30,11 +30,19 @@ type fpm || {
   fi
 }
 
-rm -rf cinnamon-applet-nbfc
+# With an argument, build that source tree instead of cloning from GitHub.
+if [ $# -ge 1 ]; then
+  [ -d "$1" ] || { echo "Not a directory: $1"; exit 1; }
+  SRC="$1"
+else
+  SRC=/tmp/cinnamon-applet-nbfc-src
 
-git clone https://github.com/nbfc-linux/cinnamon-applet-nbfc
+  rm -rf "$SRC"
 
-cd cinnamon-applet-nbfc
+  git clone https://github.com/nbfc-linux/cinnamon-applet-nbfc "$SRC"
+fi
+
+cd "$SRC"
 
 VERSION=$(./get_version.sh)
 
@@ -62,6 +70,11 @@ PKG=$(ls cinnamon-applet-nbfc-*.rpm)
 
 cp "$PKG" "$OUT_DIR"
 
-zypper -n install --allow-unsigned-rpm "$OUT_DIR/$(basename "$PKG")"
+# openSUSE Tumbleweed's cinnamon package currently requires
+# typelib(ICal) = 3.0 while Tumbleweed ships libical 4.0 only (a distro
+# packaging bug). Fall back to --nodeps so the applet files can still be
+# verified until cinnamon is fixed upstream.
+zypper -n install --allow-unsigned-rpm "$OUT_DIR/$(basename "$PKG")" || \
+  rpm -Uvh --nodeps "$OUT_DIR/$(basename "$PKG")"
 
 test -f /usr/share/cinnamon/applets/nbfc-linux@localhost/applet.js
