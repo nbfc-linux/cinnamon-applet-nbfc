@@ -39,6 +39,12 @@ panel", then enable "NBFC Linux".
 - Arch Linux:
   - [Download Latest Version %TAG%](%ARCHLINUX_URL%)
   - Install package: `sudo pacman -U ./%ARCHLINUX_PACKAGE%`
+- Void Linux:
+  - [Download Latest Version %TAG%](%VOID_URL%)
+  - Install package: `sudo xbps-rindex -a ./%VOID_PACKAGE% && sudo xbps-install -y -R . %VOID_PACKAGE%`
+- Alpine Linux:
+  - [Download Latest Version %TAG%](%ALPINE_URL%)
+  - Install package: `sudo apk add --allow-untrusted ./%ALPINE_PACKAGE%`
 
 ## License
 

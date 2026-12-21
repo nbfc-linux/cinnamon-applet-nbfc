@@ -16,6 +16,8 @@ Test on every distribution nbfc-linux ships packages for:
 - Fedora 44
 - Fedora 45
 - openSUSE Tumbleweed
+- Void Linux
+- Alpine Linux
 
 On each: install the package, enable the applet, and verify it loads and the
 menu works on the supported Cinnamon versions (5.6-6.8).

@@ -18,6 +18,8 @@ DEBIAN = None
 FEDORA = None
 ARCHLINUX = None
 OPENSUSE = None
+VOID = None
+ALPINE = None
 
 TAG = releases['tag_name']
 
@@ -37,6 +39,12 @@ for release in releases['assets']:
     elif name.endswith('pkg.tar.zst'):
         ARCHLINUX = (name, url)
 
+    elif name.startswith('void-'):
+        VOID = (name, url)
+
+    elif name.startswith('alpine-'):
+        ALPINE = (name, url)
+
 content = content.replace('%TAG%', TAG)
 content = content.replace('%ARCHLINUX_PACKAGE%', ARCHLINUX[0])
 content = content.replace('%ARCHLINUX_URL%',     ARCHLINUX[1])
@@ -46,5 +54,9 @@ content = content.replace('%FEDORA_PACKAGE%',    FEDORA[0])
 content = content.replace('%FEDORA_URL%',        FEDORA[1])
 content = content.replace('%OPENSUSE_PACKAGE%',  OPENSUSE[0])
 content = content.replace('%OPENSUSE_URL%',      OPENSUSE[1])
+content = content.replace('%VOID_PACKAGE%',      VOID[0])
+content = content.replace('%VOID_URL%',          VOID[1])
+content = content.replace('%ALPINE_PACKAGE%',    ALPINE[0])
+content = content.replace('%ALPINE_URL%',        ALPINE[1])
 
 print(content)
