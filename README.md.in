@@ -37,6 +37,8 @@ panel", then enable "NBFC Linux".
   - [Download Latest Version %TAG%](%OPENSUSE_URL%)
   - Install package: `sudo zypper install ./%OPENSUSE_PACKAGE%`
 - Arch Linux:
+  - Package is available via the Arch User Repository:
+    - `yay -S cinnamon-applet-nbfc`
   - [Download Latest Version %TAG%](%ARCHLINUX_URL%)
   - Install package: `sudo pacman -U ./%ARCHLINUX_PACKAGE%`
 - Void Linux:
